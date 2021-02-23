@@ -9,3 +9,6 @@ update: dasharez0ne.tweets.json
 export:
 	./export.sh
 	mv data.json ../dasharez0ne-compendium/resources/data.json
+
+deploy: export
+	make -C ../dasharez0ne-compendium deploy
