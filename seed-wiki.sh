@@ -13,6 +13,8 @@ for tweet in `cat dasharez0ne.tweets.json`; do
   if [[ $? -ne 0 ]]; then
     echo "Couldn't parse this tweet?:"
     echo "$tweet"
+  elif [[ -f "macros/${id}.md" ]]; then
+    continue
   else
     echo $id
     original_text="$(echo "$tweet" | jq .text)"
@@ -30,11 +32,10 @@ tags:
   - untagged
 image: "$image"
 caption: |
-  Please caption me as close to verbatium as possible.
-  This is yaml so indent with two spaces on each line.
+  Please caption me as close to verbatium as possible. This is yaml so indent with two spaces on each line.
 ---
 ![]($image)
-" > ../dasharez0ne-compendium.wiki/macros/${id}.md
+" > macros/${id}.md
   fi
 
 done
