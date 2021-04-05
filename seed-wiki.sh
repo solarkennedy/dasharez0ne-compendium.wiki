@@ -11,18 +11,21 @@ for tweet in `cat dasharez0ne.tweets.json`; do
 
   id=$(echo "$tweet" | jq .created_at | xargs gdate '+%s' --date )
   if [[ $? -ne 0 ]]; then
+    echo ""
     echo "Couldn't parse this tweet?:"
     echo "$tweet"
-  elif [[ -f "macros/${id}.md" ]]; then
+  elif [[ -f "macros/${id}.md" ]] || [[ -f "macros/${id}.ignore" ]]; then
+    echo -n "."
     continue
   else
-    echo $id
     original_text="$(echo "$tweet" | jq .text)"
     image="$(echo "$tweet" | jq -r .entities.media[0].media_url_https)"
     if [[ "$image" == "null" ]]; then
-      echo "Tweet: $original_text has no image. Continuing."
+      echo -n "i"
+      touch macros/${id}.ignore
       continue
     fi
+    echo -n "N"
     image=$(embiggen $image)
     url="$(echo "$tweet" | jq -r .entities.media[0].url)"
     echo "---
@@ -37,5 +40,5 @@ caption: |
 ![]($image)
 " > macros/${id}.md
   fi
-
 done
+echo ""
