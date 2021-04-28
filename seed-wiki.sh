@@ -1,5 +1,21 @@
 #!/usr/bin/env bash
 
+function is_dupe() {
+  url=$1
+  base=$(greadlink -f archive/$(echo $url | sed 's|https://\(.*\)?format.*|\1|').jpg)
+  if ! [[ -f $base ]]; then
+    echo "$base doesn't exist. Did you run make mirror?"
+    return 1
+  fi
+  out=$(findimagedupes -f dupes.fingerprint --new $base | tr ' ' '\n' | grep -v $base)
+  echo "return $?. Out: $out"
+  example=$(echo "$out" | head -n1)
+  if grep $example *.yaml; then
+    echo "Found dupe!"
+    return 1
+  fi
+  return 0
+}
 
 function embiggen {
   echo "$1" | sed 's/\.jpg$/\?format=jpg\&name=large/'
@@ -25,10 +41,23 @@ for tweet in `cat dasharez0ne.tweets.json`; do
       touch macros/${id}.ignore
       continue
     fi
-    echo -n "N"
     image=$(embiggen $image)
     url="$(echo "$tweet" | jq -r .entities.media[0].url)"
-    echo "---
+    if is_dupe "$url"; then
+      echo -n "D"
+      echo "---
+original_text: "$original_text"
+url: "$url"
+tags:
+  - dupe
+image: "$image"
+caption: ""
+---
+![]($image)
+" > macros/${id}.md
+    else
+      echo -n "N"
+      echo "---
 original_text: "$original_text"
 url: "$url"
 tags:
@@ -39,6 +68,7 @@ caption: |
 ---
 ![]($image)
 " > macros/${id}.md
+    fi
   fi
 done
 echo ""
