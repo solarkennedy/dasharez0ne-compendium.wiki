@@ -2,7 +2,7 @@ dasharez0ne.tweets.json:
 	twitter-archive -noat -nort @dasharez0ne > $@
 	sort -r -k 3 -t , -o dasharez0ne.tweets.json dasharez0ne.tweets.json
 
-update: dasharez0ne.tweets.json
+update-tweets: dasharez0ne.tweets.json
 	twitter-archive -noat -nort -a dasharez0ne.tweets.json
 	sort -k 3 -t , -o dasharez0ne.tweets.json dasharez0ne.tweets.json
 
@@ -16,3 +16,6 @@ export:
 
 deploy: export
 	make -C ../dasharez0ne-compendium deploy
+
+update: update-tweets mirror
+	./seed-wiki.sh
