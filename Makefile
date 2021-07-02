@@ -17,5 +17,7 @@ export:
 deploy: export
 	make -C ../dasharez0ne-compendium deploy
 
-update: update-tweets mirror
+update:
+	make update-tweets
+	make mirror
 	./seed-wiki.sh

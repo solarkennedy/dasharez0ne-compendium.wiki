@@ -48,6 +48,7 @@ for tweet in `cat dasharez0ne.tweets.json`; do
     if [[ "$image" == "null" ]]; then
       echo -n "i"
       touch macros/${id}.ignore
+      git add macros/${id}.ignore
       continue
     fi
     image=$(embiggen $image)
@@ -64,6 +65,7 @@ caption: ""
 ---
 ![]($image)
 " > macros/${id}.md
+      git add macros/${id}.md
     else
       echo -n "N"
       echo "---
