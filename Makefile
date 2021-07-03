@@ -1,5 +1,5 @@
 dasharez0ne.tweets.json:
-	twitter-archive -noat -nort @dasharez0ne > $@
+	twitter-archive -noat -nort @dasharez0ne >> $@
 	sort -r -k 3 -t , -o dasharez0ne.tweets.json dasharez0ne.tweets.json
 
 update-tweets: dasharez0ne.tweets.json

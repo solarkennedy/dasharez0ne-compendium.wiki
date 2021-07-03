@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+set -vx
+set -o pipefail
 
 function is_dupe() {
   url=$1
@@ -32,7 +34,9 @@ function embiggen {
 
 IFS="
 "
+LINE=1
 for tweet in `cat dasharez0ne.tweets.json`; do
+  let LINE=$LINE+1
 
   id=$(echo "$tweet" | jq .created_at | xargs gdate '+%s' --date )
   if [[ $? -ne 0 ]]; then
