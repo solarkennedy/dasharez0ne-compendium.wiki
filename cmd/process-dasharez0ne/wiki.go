@@ -92,10 +92,11 @@ func writePlaceHolderWikiEntry(tweet anaconda.Tweet) {
 	dateStr := date.Format(time.RFC3339)
 
 	t := fmt.Sprintf(`---
+id: %s
 original_text: |
 %s
 url: "%s"
-date: %s
+date: "%s"
 tags:
   - untagged
   - uncaptioned
@@ -104,7 +105,7 @@ caption: |
   Please caption me as close to verbatium as possible. This is yaml so indent with two spaces on each line.
 ---
 ![](%s)
-`, originalText, dateStr, url, bigImage, bigImage)
+`, tweetToWikiID(tweet), originalText, url, dateStr, bigImage, bigImage)
 
 	f := getMacroFilename(tweet)
 	fmt.Print("N")
@@ -182,9 +183,15 @@ func entryToId(f string) int {
 }
 
 func (a *Archive) publishData() error {
+	entries := loadWikiEntries()
+	writeDataJson(entries)
+	return nil
+}
+
+func loadWikiEntries() []WikiEntry {
 	matches, err := filepath.Glob("macros/*.md")
 	if err != nil {
-		return err
+		panic(err)
 	}
 
 	entries := []WikiEntry{}
@@ -194,8 +201,7 @@ func (a *Archive) publishData() error {
 		entry["id"] = id
 		entries = append(entries, entry)
 	}
-	writeDataJson(entries)
-	return nil
+	return entries
 }
 
 func writeDataJson(entries []WikiEntry) {
