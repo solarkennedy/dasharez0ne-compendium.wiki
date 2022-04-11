@@ -1,16 +1,23 @@
 package main
 
 import (
+	"bufio"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io/ioutil"
 	"os"
 	"path"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/ChimeraCoder/anaconda"
+	"gopkg.in/yaml.v2"
 )
+
+type WikiEntry map[string]interface{}
 
 func fileExists(f string) bool {
 	if _, err := os.Stat(f); errors.Is(err, os.ErrNotExist) {
@@ -19,27 +26,28 @@ func fileExists(f string) bool {
 	return true
 }
 
-func isIgnored(id int64) bool {
-	return fileExists(getIgnoreFilename(id))
+func isIgnored(tweet anaconda.Tweet) bool {
+	return fileExists(getIgnoreFilename(tweet))
 }
 
-func getIgnoreFilename(id int64) string {
-	shortID := idToShortID(id)
-	ignoreFile := path.Join("macros", shortID+".ignored")
+func getIgnoreFilename(tweet anaconda.Tweet) string {
+	shortID := tweetToWikiID(tweet)
+	ignoreFile := path.Join("macros", shortID+".ignore")
 	return ignoreFile
 }
 
-func idToShortID(num int64) string {
-	num = num / 1_000_000_000
-	return strconv.Itoa(int(num))
+func tweetToWikiID(tweet anaconda.Tweet) string {
+	createdAt, _ := tweet.CreatedAtTime()
+	n := createdAt.Unix()
+	return strconv.Itoa(int(n))
 }
 
-func wikiEntryExistsAlready(id int64) bool {
-	return fileExists(getMacroFilename(id))
+func wikiEntryExistsAlready(tweet anaconda.Tweet) bool {
+	return fileExists(getMacroFilename(tweet))
 }
 
-func getMacroFilename(id int64) string {
-	shortID := idToShortID(id)
+func getMacroFilename(tweet anaconda.Tweet) string {
+	shortID := tweetToWikiID(tweet)
 	return path.Join("macros", shortID+".md")
 }
 
@@ -47,8 +55,8 @@ func tweetHasImage(tweet anaconda.Tweet) bool {
 	return len(tweet.Entities.Media) > 0
 }
 
-func touchIgnoreFile(id int64) {
-	f := getIgnoreFilename(id)
+func touchIgnoreFile(tweet anaconda.Tweet) {
+	f := getIgnoreFilename(tweet)
 	_, err := os.OpenFile(f, os.O_RDONLY|os.O_CREATE, 0666)
 	if err != nil {
 		panic(err)
@@ -67,17 +75,26 @@ func writeContents(t string, f string) {
 	}
 }
 
+func prependForYaml(t string) string {
+	out := ""
+	scanner := bufio.NewScanner(strings.NewReader(t))
+	for scanner.Scan() {
+		out = out + "  " + scanner.Text() + "\n"
+	}
+	return out
+}
+
 func writePlaceHolderWikiEntry(tweet anaconda.Tweet) {
 	image := tweet.Entities.Media[0].Media_url_https
 	bigImage := getBigImage(image)
-	originalText := tweet.Text
+	originalText := prependForYaml(tweet.Text)
 	url := tweet.Entities.Media[0].Url
 	date, _ := tweet.CreatedAtTime()
 	dateStr := date.Format(time.RFC3339)
 
-	t := fmt.Sprintf(`
----
-original_text: "%s"
+	t := fmt.Sprintf(`---
+original_text: |
+%s
 url: "%s"
 date: %s
 tags:
@@ -90,7 +107,8 @@ caption: |
 ![](%s)
 `, originalText, dateStr, url, bigImage, bigImage)
 
-	f := getMacroFilename(tweet.Id)
+	f := getMacroFilename(tweet)
+	fmt.Print("N")
 	writeContents(t, f)
 
 }
@@ -106,7 +124,7 @@ func getDupeId(tweet anaconda.Tweet) int {
 
 func primeWikiEntry(tweet anaconda.Tweet) {
 	if !tweetHasImage(tweet) {
-		touchIgnoreFile(tweet.Id)
+		touchIgnoreFile(tweet)
 		return
 	}
 
@@ -120,12 +138,12 @@ func primeWikiEntry(tweet anaconda.Tweet) {
 
 func (a *Archive) primeWiki() error {
 	for _, tweet := range a.Tweets {
-		if isIgnored(tweet.Id) {
+		if isIgnored(tweet) {
 			fmt.Print(".")
 			continue
 		}
 
-		if wikiEntryExistsAlready(tweet.Id) {
+		if wikiEntryExistsAlready(tweet) {
 			fmt.Print(".")
 			continue
 		}
@@ -133,4 +151,61 @@ func (a *Archive) primeWiki() error {
 		primeWikiEntry(tweet)
 	}
 	return nil
+}
+
+func loadEntry(f string) WikiEntry {
+	yamlFile, err := ioutil.ReadFile(f)
+	if err != nil {
+		panic(err)
+	}
+	w := WikiEntry{}
+	yamlParts := strings.Split(string(yamlFile), "---\n")
+	if len(yamlParts) != 3 {
+		panic("Wtf")
+	}
+
+	firstYamlEntry := yamlParts[1]
+	err = yaml.Unmarshal([]byte(firstYamlEntry), w)
+	if err != nil {
+		panic(fmt.Errorf("Panic when parsing the yaml from %s: %w", f, err))
+	}
+	return w
+}
+
+func entryToId(f string) int {
+	base := strings.TrimSuffix(f, filepath.Ext(f))
+	id, err := strconv.Atoi(path.Base(base))
+	if err != nil {
+		panic(err)
+	}
+	return id
+}
+
+func (a *Archive) publishData() error {
+	matches, err := filepath.Glob("macros/*.md")
+	if err != nil {
+		return err
+	}
+
+	entries := []WikiEntry{}
+	for _, match := range matches {
+		entry := loadEntry(match)
+		id := entryToId(match)
+		entry["id"] = id
+		entries = append(entries, entry)
+	}
+	writeDataJson(entries)
+	return nil
+}
+
+func writeDataJson(entries []WikiEntry) {
+	file, err := json.MarshalIndent(entries, "", " ")
+	if err != nil {
+		panic(err)
+	}
+
+	err = ioutil.WriteFile("data.json", file, 0644)
+	if err != nil {
+		panic(err)
+	}
 }

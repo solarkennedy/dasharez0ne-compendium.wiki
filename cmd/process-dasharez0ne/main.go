@@ -121,6 +121,9 @@ func main() {
 	if err := archive.captionMacros(); err != nil {
 		log.Fatal(err)
 	}
+	if err := archive.publishData(); err != nil {
+		log.Fatal(err)
+	}
 	if err := archive.postReplies(); err != nil {
 		log.Fatal(err)
 	}
