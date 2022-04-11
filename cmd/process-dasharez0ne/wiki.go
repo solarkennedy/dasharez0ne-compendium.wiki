@@ -63,11 +63,6 @@ func touchIgnoreFile(tweet anaconda.Tweet) {
 	}
 }
 
-func getBigImage(url string) string {
-	return strings.Replace(url, ".jpg", "?format=jpg&name=large", -1)
-
-}
-
 func writeContents(t string, f string) {
 	err := os.WriteFile(f, []byte(t), 0644)
 	if err != nil {
@@ -84,9 +79,13 @@ func prependForYaml(t string) string {
 	return out
 }
 
+func getBigImageUrl(tweet anaconda.Tweet) string {
+	url := tweet.Entities.Media[0].Media_url_https
+	return strings.Replace(url, ".jpg", "?format=jpg&name=large", -1)
+}
+
 func writePlaceHolderWikiEntry(tweet anaconda.Tweet) {
-	image := tweet.Entities.Media[0].Media_url_https
-	bigImage := getBigImage(image)
+	bigImage := getBigImageUrl(tweet)
 	originalText := prependForYaml(tweet.Text)
 	url := tweet.Entities.Media[0].Url
 	date, _ := tweet.CreatedAtTime()
@@ -150,6 +149,7 @@ func (a *Archive) primeWiki() error {
 
 		primeWikiEntry(tweet)
 	}
+	fmt.Print("\n")
 	return nil
 }
 

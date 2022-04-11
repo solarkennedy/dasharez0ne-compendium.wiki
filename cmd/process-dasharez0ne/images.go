@@ -1,5 +1,74 @@
 package main
 
+import (
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/ChimeraCoder/anaconda"
+)
+
+func imageAlreadyMirrored(tweet anaconda.Tweet) bool {
+	f := getImageFilename(tweet)
+	return fileExists(f)
+}
+
+func mirrorImage(tweet anaconda.Tweet) {
+	url := getBigImageUrl(tweet)
+	f := getImageFilename(tweet)
+	err := DownloadFile(f, url)
+	if err != nil {
+		fmt.Print("?")
+	}
+	fmt.Print("D")
+}
+
+func getImageFilename(tweet anaconda.Tweet) string {
+	url := getBigImageUrl(tweet)
+	urlParts := strings.Split(url, "?")
+	b := filepath.Base(urlParts[0])
+	return "images/" + b + ".jpg"
+}
+
 func (a *Archive) mirrorImages() error {
+	fmt.Println("Mirroring images...")
+	for _, tweet := range a.Tweets {
+		if isIgnored(tweet) {
+			fmt.Print(".")
+			continue
+		}
+
+		if imageAlreadyMirrored(tweet) {
+			fmt.Print(".")
+			continue
+		}
+
+		mirrorImage(tweet)
+	}
+	fmt.Print("\n")
 	return nil
+}
+
+func DownloadFile(filepath string, url string) error {
+
+	// Get the data
+	resp, err := http.Get(url)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+
+	// Create the file
+	out, err := os.Create(filepath)
+	if err != nil {
+		return err
+	}
+	defer out.Close()
+
+	// Write the body to file
+	_, err = io.Copy(out, resp.Body)
+	return err
 }
