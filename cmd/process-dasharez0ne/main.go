@@ -118,6 +118,9 @@ func main() {
 	if err := archive.mirrorImages(); err != nil {
 		log.Fatal(err)
 	}
+	if err := archive.findDupes(); err != nil {
+		log.Fatal(err)
+	}
 	if err := archive.captionMacros(); err != nil {
 		log.Fatal(err)
 	}

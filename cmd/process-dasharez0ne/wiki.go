@@ -95,7 +95,7 @@ func prependForYaml(t string) string {
 	out := ""
 	scanner := bufio.NewScanner(strings.NewReader(t))
 	for scanner.Scan() {
-		out = out + "  " + scanner.Text() + "\n"
+		out = out + "  " + strings.TrimSpace(scanner.Text()) + "\n"
 	}
 	return out
 }
@@ -130,16 +130,6 @@ url: "%s"
 	f := getMacroFilename(tweet)
 	fmt.Print("N")
 	writeContents(t, f)
-
-}
-
-func writeDupeEntry(tweet anaconda.Tweet, dupeId int) {
-	// TODO
-}
-
-func getDupeId(tweet anaconda.Tweet) int {
-	// TODO
-	return 0
 }
 
 func primeWikiEntry(tweet anaconda.Tweet) {
@@ -147,12 +137,6 @@ func primeWikiEntry(tweet anaconda.Tweet) {
 		touchIgnoreFile(tweet)
 		return
 	}
-
-	if dupeId := getDupeId(tweet); dupeId != 0 {
-		writeDupeEntry(tweet, dupeId)
-		return
-	}
-
 	writePlaceHolderWikiEntry(tweet)
 }
 

@@ -2,6 +2,7 @@
 archive/
 out.yaml
 dupes.fingerprint
+.dupes.fingerprint
 data.json
 images/
 results.csv
