@@ -1,7 +1,5 @@
-.PHONY: dasharez0ne.tweets.json
-dasharez0ne.tweets.json:
-	twitter-archive -noat -nort @dasharez0ne >> $@
-	sort -r -k 3 -t , --unique -o dasharez0ne.tweets.json dasharez0ne.tweets.json
+go:
+	go run cmd/process-dasharez0ne/*
 
 mirror: dasharez0ne.tweets.json
 	jq . dasharez0ne.tweets.json | jq . | grep media_url\" | sort | cut -f 4 -d '"' | uniq > archive/media_urls.txt

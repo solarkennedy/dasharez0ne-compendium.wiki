@@ -77,6 +77,7 @@ original_text: "$original_text"
 url: "$url"
 tags:
   - untagged
+  - uncaptioned
 image: "$image"
 caption: |
   Please caption me as close to verbatium as possible. This is yaml so indent with two spaces on each line.
