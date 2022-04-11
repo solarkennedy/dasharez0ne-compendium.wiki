@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io/ioutil"
+	"log"
 	"os"
 	"path"
 	"path/filepath"
@@ -70,6 +71,26 @@ func writeContents(t string, f string) {
 	}
 }
 
+func (e WikiEntry) writeMD() {
+	data, err := yaml.Marshal(&e)
+	if err != nil {
+		log.Fatal(err)
+	}
+	id := e["id"].(int)
+	f := fmt.Sprintf("macros/%d.md", id)
+
+	mdImage := fmt.Sprintf("![](%s)", e["image"].(string))
+
+	mdData := append([]byte("---\n"), data...)
+	mdData = append(mdData, []byte("---\n")...)
+	mdData2 := append(mdData, []byte(mdImage)...)
+
+	err2 := ioutil.WriteFile(f, mdData2, 0)
+	if err2 != nil {
+		log.Fatal(err)
+	}
+}
+
 func prependForYaml(t string) string {
 	out := ""
 	scanner := bufio.NewScanner(strings.NewReader(t))
@@ -92,20 +113,19 @@ func writePlaceHolderWikiEntry(tweet anaconda.Tweet) {
 	dateStr := date.Format(time.RFC3339)
 
 	t := fmt.Sprintf(`---
-id: %s
-original_text: |
-%s
-url: "%s"
-date: "%s"
-tags:
-  - untagged
-  - uncaptioned
-image: "%s"
 caption: |
   Please caption me as close to verbatium as possible. This is yaml so indent with two spaces on each line.
+date: "%s"
+id: %s
+image: "%s"
+original_text: |
+%s
+tags:
+  - untagged
+url: "%s"
 ---
 ![](%s)
-`, tweetToWikiID(tweet), originalText, url, dateStr, bigImage, bigImage)
+`, dateStr, tweetToWikiID(tweet), bigImage, originalText, url, bigImage)
 
 	f := getMacroFilename(tweet)
 	fmt.Print("N")
