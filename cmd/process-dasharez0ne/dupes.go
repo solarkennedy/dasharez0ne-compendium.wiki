@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	dupeCommand = "/bin/findimagedupes -f .dupes.fingerprint --prune --threshold=99% --add -R images/"
+	dupeCommand = "/bin/findimagedupes -f .dupes.fingerprint --prune --threshold=90% --add -R images/"
 )
 
 func (a *Archive) findDupes() error {
