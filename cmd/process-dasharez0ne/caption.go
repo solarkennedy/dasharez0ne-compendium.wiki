@@ -62,7 +62,9 @@ func replaceCaption(d []string, entries []WikiEntry) {
 }
 
 func (a *Archive) captionMacros() error {
+	fmt.Println("Loading mturk caption result...")
 	loadMturkResults()
 	//printCaptionCSV()
+	fmt.Println("   Done.")
 	return nil
 }

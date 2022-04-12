@@ -48,7 +48,7 @@ func (a *Archive) mirrorImages() error {
 
 		mirrorImage(tweet)
 	}
-	fmt.Print("\n")
+	fmt.Println("   Done.")
 	return nil
 }
 

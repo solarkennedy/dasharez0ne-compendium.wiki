@@ -29,11 +29,11 @@ func (a *Archive) findDupes() error {
 
 	for _, dupe := range dupeReport {
 		if len(dupe) < 2 {
-			fmt.Printf("<2 dupe? %+v\n", dupe)
+			//fmt.Printf("<2 dupe? %+v\n", dupe)
 			continue
 		}
 
-		fmt.Printf("%+v look like dupes of %d\n", dupe[1:], dupe[0])
+		//fmt.Printf("%+v look like dupes of %d\n", dupe[1:], dupe[0])
 
 		orig := dupe[0]
 		for _, d := range dupe[1:] {
@@ -41,6 +41,7 @@ func (a *Archive) findDupes() error {
 			writeDupeEntry(e, orig)
 		}
 	}
+	fmt.Println("   Done.")
 	return nil
 }
 

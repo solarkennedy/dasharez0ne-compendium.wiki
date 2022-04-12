@@ -141,6 +141,7 @@ func primeWikiEntry(tweet anaconda.Tweet) {
 }
 
 func (a *Archive) primeWiki() error {
+	fmt.Printf("Processing %d raw tweets...\n", len(a.Tweets))
 	for _, tweet := range a.Tweets {
 		if isIgnored(tweet) {
 			fmt.Print(".")
@@ -154,7 +155,7 @@ func (a *Archive) primeWiki() error {
 
 		primeWikiEntry(tweet)
 	}
-	fmt.Print("\n")
+	fmt.Println("   Done.")
 	return nil
 }
 
@@ -188,7 +189,9 @@ func entryToId(f string) int {
 
 func (a *Archive) publishData() error {
 	entries := loadWikiEntries()
+	fmt.Printf("Writing all %d wiki entries to json...", len(entries))
 	writeDataJson(entries)
+	fmt.Println("   Done.")
 	return nil
 }
 
