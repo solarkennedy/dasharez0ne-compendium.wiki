@@ -29,7 +29,7 @@ func printCaptionCSV() {
 func loadMturkResults() {
 	f, err := os.Open("results.csv")
 	if err != nil {
-		fmt.Printf("Error reading results.csv: %s", err)
+		fmt.Printf("Error reading results.csv: %s\n", err)
 		return
 	}
 	defer f.Close()
@@ -38,7 +38,8 @@ func loadMturkResults() {
 	csvReader.FieldsPerRecord = -1
 	data, err := csvReader.ReadAll()
 	if err != nil {
-		log.Fatalf("Error reading results.csv: %s", err)
+		log.Fatalf("Error parsing results.csv: %s\n", err)
+		return
 	}
 	entries := loadWikiEntries()
 	for _, d := range data {

@@ -72,7 +72,7 @@ image: "%s"
 original_text: |
 %s
 tags:
-  - dupe
+- dupe
 url: "%s"
 ---
 ![](%s)
