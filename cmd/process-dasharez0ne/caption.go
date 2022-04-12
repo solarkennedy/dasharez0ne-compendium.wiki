@@ -17,7 +17,7 @@ func needsCaptioning(entry WikiEntry) bool {
 }
 
 func printCaptionCSV() {
-	fmt.Printf("image_url")
+	fmt.Printf("image_url\n")
 	entries := loadWikiEntries()
 	for _, entry := range entries {
 		if needsCaptioning(entry) {
@@ -64,7 +64,7 @@ func replaceCaption(d []string, entries []WikiEntry) {
 func (a *Archive) captionMacros() error {
 	fmt.Println("Loading mturk caption result...")
 	loadMturkResults()
-	//printCaptionCSV()
+	printCaptionCSV()
 	fmt.Println("   Done.")
 	return nil
 }
