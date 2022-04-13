@@ -27,7 +27,7 @@ func printCaptionCSV() {
 }
 
 func loadMturkResults() {
-	f, err := os.Open("results.csv")
+	f, err := os.Open("mturk/results.csv")
 	if err != nil {
 		fmt.Printf("Error reading results.csv: %s\n", err)
 		return

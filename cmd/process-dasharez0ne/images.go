@@ -28,6 +28,10 @@ func mirrorImage(tweet anaconda.Tweet) {
 
 func getImageFilename(tweet anaconda.Tweet) string {
 	url := getBigImageUrl(tweet)
+	return imageUrlToFilename(url)
+}
+
+func imageUrlToFilename(url string) string {
 	urlParts := strings.Split(url, "?")
 	b := filepath.Base(urlParts[0])
 	return "images/" + b + ".jpg"

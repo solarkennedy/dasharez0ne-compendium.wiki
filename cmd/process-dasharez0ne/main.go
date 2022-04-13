@@ -124,6 +124,12 @@ func main() {
 	if err := archive.captionMacros(); err != nil {
 		log.Fatal(err)
 	}
+	if err := archive.processMturkCaptionJobs(); err != nil {
+		log.Fatal(err)
+	}
+	if err := archive.uploadMtrukCaptionJobs(); err != nil {
+		log.Fatal(err)
+	}
 	if err := archive.publishData(); err != nil {
 		log.Fatal(err)
 	}
