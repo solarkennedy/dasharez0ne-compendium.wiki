@@ -35,23 +35,13 @@ type questionFormAnswers struct {
 }
 
 func (a *Archive) uploadMtrukCaptionJobs() error {
-	// Initialize a session in us-east-1 that the SDK will use to load
-	// credentials from shared credentials file ~/.aws/credentials.
 	os.Setenv("AWS_PROFILE", "mturk")
 	sess, _ := session.NewSession(&aws.Config{
 		Region:   aws.String("us-east-1"),
 		Endpoint: aws.String(MturkEndpoint),
-	}) // Create MTurk client
+	})
 	svc := mturk.New(sess)
-	resp, err := svc.GetAccountBalance(nil)
-	if err != nil {
-		fmt.Println("Got error calling GetAccountBalance:")
-		fmt.Print(err.Error())
-		os.Exit(1)
-	}
-	fmt.Print("Your available balance is: $")
-	fmt.Println(*resp.AvailableBalance)
-
+	fmt.Println("Publishing new HITs for captions...")
 	postNewCaptionHITS(svc)
 	return nil
 }
@@ -77,6 +67,9 @@ func (a *Archive) processMturkCaptionJobs() error {
 
 func processAnswers(imageFilename string, answers questionFormAnswers, entries []WikiEntry) {
 	for _, e := range entries {
+		if !needsCaptioning(e) {
+			continue
+		}
 		entryFilename := imageUrlToFilename(e["image"].(string))
 		if imageFilename == entryFilename {
 			tags := getTagsFromAnswers(answers)

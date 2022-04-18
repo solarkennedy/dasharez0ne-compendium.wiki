@@ -111,7 +111,7 @@ func main() {
 	if err := archive.fetchTweets(); err != nil {
 		log.Fatal(err)
 	}
-	fmt.Printf("Processing %d raw tweets...\n", len(archive.Tweets))
+	fmt.Printf("Fetched %d raw tweets...\n", len(archive.Tweets))
 	if err := archive.primeWiki(); err != nil {
 		log.Fatal(err)
 	}
