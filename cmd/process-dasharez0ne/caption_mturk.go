@@ -64,7 +64,7 @@ func (a *Archive) processMturkCaptionJobs() error {
 	})
 	svc := mturk.New(sess)
 	qAnswers := getCaptionResults(svc)
-	fmt.Printf("%d results available from mturk\n", len(qAnswers))
+	fmt.Printf("%d raw results available from mturk\n", len(qAnswers))
 	if len(qAnswers) == 0 {
 		return nil
 	}
@@ -156,17 +156,19 @@ func postNewCaptionHITS(svc *mturk.MTurk) {
 			image := entry["image"].(string)
 			annotation := imageUrlToFilename(image)
 			if stringInSlice(annotation, existingHITAnnotations) {
-				fmt.Printf("We already have a HIT out for %s, skipping\n", annotation)
 				continue
 			}
-			counter++
-			postHIT(svc, image)
+			url := postHIT(svc, image)
+			if url != "" {
+				fmt.Println(url)
+				counter++
+			}
 		}
 	}
 	fmt.Printf("Posted %d HITs for captions\n", counter)
 }
 
-func postHIT(svc *mturk.MTurk, imageUrl string) {
+func postHIT(svc *mturk.MTurk, imageUrl string) string {
 	chResp, chErr := svc.CreateHITWithHITType(&mturk.CreateHITWithHITTypeInput{
 		HITTypeId:   aws.String(HITTypeIdDashareZoneCaption),
 		HITLayoutId: aws.String(HITLayoutDashareZoneCaption),
@@ -181,12 +183,14 @@ func postHIT(svc *mturk.MTurk, imageUrl string) {
 		RequesterAnnotation: aws.String(imageUrlToFilename(imageUrl)),
 	})
 	if chErr != nil {
+		if strings.Contains(chErr.Error(), "already exists") {
+			return ""
+		}
 		fmt.Println("Got error calling CreateHIT:")
-		fmt.Print(chErr.Error())
-		return
+		fmt.Println(chErr.Error())
+		return ""
 	}
-	fmt.Println("You can see your HIT at:")
-	fmt.Printf("https://workersandbox.mturk.com/projects/%s/tasks\n", *chResp.HIT.HITTypeId)
+	return fmt.Sprintf("https://worker.mturk.com/projects/%s/tasks\n", *chResp.HIT.HITTypeId)
 }
 
 func getCaptionResults(svc *mturk.MTurk) map[string]questionFormAnswers {

@@ -121,7 +121,7 @@ func main() {
 	if err := archive.findDupes(); err != nil {
 		log.Fatal(err)
 	}
-	if err := archive.captionMacros(); err != nil {
+	if err := archive.bulkCaptionMacros(); err != nil {
 		log.Fatal(err)
 	}
 	if err := archive.processMturkCaptionJobs(); err != nil {

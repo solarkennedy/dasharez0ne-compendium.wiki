@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/csv"
+	"errors"
 	"fmt"
 	"log"
 	"os"
@@ -62,7 +63,20 @@ func replaceCaption(d []string, entries []WikiEntry) {
 	}
 }
 
-func (a *Archive) captionMacros() error {
+func resultsExists() bool {
+	if _, err := os.Stat("mturk/results.csv"); err == nil {
+		return true
+	} else if errors.Is(err, os.ErrNotExist) {
+		return false
+	} else {
+		return false
+	}
+}
+
+func (a *Archive) bulkCaptionMacros() error {
+	if !resultsExists() {
+		return nil
+	}
 	fmt.Println("Loading mturk caption result...")
 	loadMturkResults()
 	printCaptionCSV()
