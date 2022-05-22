@@ -130,10 +130,10 @@ func main() {
 	if err := archive.uploadMtrukCaptionJobs(); err != nil {
 		log.Fatal(err)
 	}
-	if err := archive.publishData(); err != nil {
+	if err := archive.postReplies(); err != nil {
 		log.Fatal(err)
 	}
-	if err := archive.postReplies(); err != nil {
+	if err := archive.publishData(); err != nil {
 		log.Fatal(err)
 	}
 }

@@ -111,12 +111,14 @@ func writePlaceHolderWikiEntry(tweet anaconda.Tweet) {
 	url := tweet.Entities.Media[0].Url
 	date, _ := tweet.CreatedAtTime()
 	dateStr := date.Format(time.RFC3339)
+	tweet_id := tweet.Id
 
 	t := fmt.Sprintf(`---
 caption: |
   Please caption me as close to verbatium as possible. This is yaml so indent with two spaces on each line.
 date: "%s"
 id: %s
+tweet_id: %d
 image: "%s"
 original_text: |
 %s
@@ -125,7 +127,7 @@ tags:
 url: "%s"
 ---
 ![](%s)
-`, dateStr, tweetToWikiID(tweet), bigImage, originalText, url, bigImage)
+`, dateStr, tweetToWikiID(tweet), tweet_id, bigImage, originalText, url, bigImage)
 
 	f := getMacroFilename(tweet)
 	fmt.Print("N")
