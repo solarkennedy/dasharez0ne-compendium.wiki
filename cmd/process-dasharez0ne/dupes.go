@@ -6,10 +6,8 @@ import (
 	"fmt"
 	"log"
 	"os/exec"
-	"path"
 	"path/filepath"
 	"sort"
-	"strconv"
 	"strings"
 )
 
@@ -51,32 +49,11 @@ func id2Entry(id int, entries []WikiEntry) WikiEntry {
 }
 
 func writeDupeEntry(e WikiEntry, dupeId int) {
-	originalText := prependForYaml(e["original_text"].(string))
-	url := e["url"].(string)
-	dateStr, ok := e["date"].(string)
-	if !ok {
-		dateStr = ""
-	}
-	id := e["id"].(int)
-	bigImage := e["image"].(string)
-	t := fmt.Sprintf(`---
-caption: ""
-date: "%s"
-dupe_of: %d
-id: %d
-image: "%s"
-original_text: |
-%s
-tags:
-- dupe
-url: "%s"
----
-![](%s)
-`, dateStr, dupeId, id, bigImage, originalText, url, bigImage)
-
-	f := path.Join("macros", strconv.Itoa(id)+".md")
+	e["dupe_of"] = dupeId
+	e["caption"] = ""
+	e["tags"] = []string{"dupe"}
 	fmt.Print("D")
-	writeContents(t, f)
+	e.writeMD()
 }
 
 func getDupeReport(entries []WikiEntry) [][]int {
