@@ -8,15 +8,15 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/ChimeraCoder/anaconda"
+	"github.com/g8rswimmer/go-twitter/v2"
 )
 
-func imageAlreadyMirrored(tweet anaconda.Tweet) bool {
+func imageAlreadyMirrored(tweet *twitter.TweetObj) bool {
 	f := getImageFilename(tweet)
 	return fileExists(f)
 }
 
-func mirrorImage(tweet anaconda.Tweet) {
+func mirrorImage(tweet *twitter.TweetObj) {
 	url := getBigImageUrl(tweet)
 	f := getImageFilename(tweet)
 	err := DownloadFile(f, url)
@@ -26,7 +26,7 @@ func mirrorImage(tweet anaconda.Tweet) {
 	fmt.Print("D")
 }
 
-func getImageFilename(tweet anaconda.Tweet) string {
+func getImageFilename(tweet *twitter.TweetObj) string {
 	url := getBigImageUrl(tweet)
 	return imageUrlToFilename(url)
 }

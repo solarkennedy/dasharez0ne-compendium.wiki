@@ -12,9 +12,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
-	"time"
 
-	"github.com/ChimeraCoder/anaconda"
+	"github.com/g8rswimmer/go-twitter/v2"
 	"gopkg.in/yaml.v2"
 )
 
@@ -27,36 +26,37 @@ func fileExists(f string) bool {
 	return true
 }
 
-func isIgnored(tweet anaconda.Tweet) bool {
+func isIgnored(tweet *twitter.TweetObj) bool {
 	return fileExists(getIgnoreFilename(tweet))
 }
 
-func getIgnoreFilename(tweet anaconda.Tweet) string {
+func getIgnoreFilename(tweet *twitter.TweetObj) string {
 	shortID := tweetToWikiID(tweet)
 	ignoreFile := path.Join("macros", shortID+".ignore")
 	return ignoreFile
 }
 
-func tweetToWikiID(tweet anaconda.Tweet) string {
-	createdAt, _ := tweet.CreatedAtTime()
-	n := createdAt.Unix()
-	return strconv.Itoa(int(n))
+func tweetToWikiID(tweet *twitter.TweetObj) string {
+	createdAt := tweet.CreatedAt
+	// n := createdAt.Unix()
+	// return strconv.Itoa(int(n))
+	return createdAt
 }
 
-func wikiEntryExistsAlready(tweet anaconda.Tweet) bool {
+func wikiEntryExistsAlready(tweet *twitter.TweetObj) bool {
 	return fileExists(getMacroFilename(tweet))
 }
 
-func getMacroFilename(tweet anaconda.Tweet) string {
+func getMacroFilename(tweet *twitter.TweetObj) string {
 	shortID := tweetToWikiID(tweet)
 	return path.Join("macros", shortID+".md")
 }
 
-func tweetHasImage(tweet anaconda.Tweet) bool {
-	return len(tweet.Entities.Media) > 0
+func tweetHasImage(tweet *twitter.TweetObj) bool {
+	return len(tweet.Attachments.MediaKeys) > 0
 }
 
-func touchIgnoreFile(tweet anaconda.Tweet) {
+func touchIgnoreFile(tweet *twitter.TweetObj) {
 	f := getIgnoreFilename(tweet)
 	_, err := os.OpenFile(f, os.O_RDONLY|os.O_CREATE, 0666)
 	if err != nil {
@@ -100,25 +100,25 @@ func prependForYaml(t string) string {
 	return out
 }
 
-func getBigImageUrl(tweet anaconda.Tweet) string {
-	url := tweet.Entities.Media[0].Media_url_https
+func getBigImageUrl(tweet *twitter.TweetObj) string {
+	url := tweet.Attachments.MediaKeys[0]
 	return strings.Replace(url, ".jpg", "?format=jpg&name=large", -1)
 }
 
-func writePlaceHolderWikiEntry(tweet anaconda.Tweet) {
+func writePlaceHolderWikiEntry(tweet *twitter.TweetObj) {
 	bigImage := getBigImageUrl(tweet)
 	originalText := prependForYaml(tweet.Text)
-	url := tweet.Entities.Media[0].Url
-	date, _ := tweet.CreatedAtTime()
-	dateStr := date.Format(time.RFC3339)
-	tweet_id := tweet.Id
+	url := tweet.Attachments.MediaKeys[0]
+	date := tweet.CreatedAt
+	dateStr := date
+	tweet_id := tweet.ID
 
 	t := fmt.Sprintf(`---
 caption: |
   Please caption me as close to verbatium as possible. This is yaml so indent with two spaces on each line.
 date: "%s"
 id: %s
-tweet_id: %d
+tweet_id: %s
 image: "%s"
 original_text: |
 %s
@@ -134,7 +134,7 @@ url: "%s"
 	writeContents(t, f)
 }
 
-func primeWikiEntry(tweet anaconda.Tweet) {
+func primeWikiEntry(tweet *twitter.TweetObj) {
 	if !tweetHasImage(tweet) {
 		touchIgnoreFile(tweet)
 		return

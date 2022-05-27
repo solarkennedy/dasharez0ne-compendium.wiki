@@ -3,15 +3,16 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"flag"
 	"fmt"
 	"log"
-	"net/url"
+	"net/http"
 	"os"
 
-	"github.com/ChimeraCoder/anaconda"
 	"github.com/e-dard/gev"
+	"github.com/g8rswimmer/go-twitter/v2"
 )
 
 type Config struct {
@@ -22,15 +23,15 @@ type Config struct {
 }
 
 type Archive struct {
-	api     *anaconda.TwitterApi
+	api     *twitter.Client
 	user    string
 	SinceId int64
 	MaxId   int64
 	Count   int64
-	Tweets  []anaconda.Tweet
+	Tweets  []*twitter.TweetObj
 }
 
-func NewArchive(api *anaconda.TwitterApi, sinceID int) *Archive {
+func NewArchive(api *twitter.Client, sinceID int) *Archive {
 	return &Archive{
 		api:     api,
 		user:    "@dasharez0ne",
@@ -41,33 +42,27 @@ func NewArchive(api *anaconda.TwitterApi, sinceID int) *Archive {
 }
 
 // Params configures URL parameters for a request to the Twitter API.
-func (a *Archive) Params() url.Values {
-	v := url.Values(make(map[string][]string))
-	v.Add("screen_name", a.user)
-	v.Add("count", fmt.Sprintf("%d", a.Count))
-	v.Add("include_rts", fmt.Sprintf("%v", false))
-	v.Add("exclude_replies", fmt.Sprintf("%v", true))
-
-	if a.SinceId > -1 {
-		v.Add("since_id", fmt.Sprintf("%d", a.SinceId))
+func (a *Archive) Opts() twitter.UserTweetTimelineOpts {
+	return twitter.UserTweetTimelineOpts{
+		TweetFields: []twitter.TweetField{twitter.TweetFieldCreatedAt, twitter.TweetFieldAuthorID, twitter.TweetFieldConversationID, twitter.TweetFieldPublicMetrics, twitter.TweetFieldContextAnnotations},
+		UserFields:  []twitter.UserField{twitter.UserFieldUserName},
+		Expansions:  []twitter.Expansion{twitter.ExpansionAuthorID},
+		MaxResults:  5,
 	}
-	if a.MaxId > -1 {
-		v.Add("max_id", fmt.Sprintf("%d", a.MaxId))
-	}
-	return v
 }
 
 // fetchTweets recursively fetches tweets from a user's timeline, in batches
 // of descending chronological order.
 func (a *Archive) fetchTweets() error {
-	results, err := a.api.GetUserTimeline(a.Params())
+	timeline, err := a.api.UserTweetTimeline(context.Background(), a.user, a.Opts())
 	if err != nil {
 		return err
 	}
-	a.Tweets = append(a.Tweets, results...)
+	results := timeline.Raw.Tweets
+	a.Tweets = append(a.Tweets, timeline.Raw.Tweets...)
 
 	if len(results) > 0 {
-		a.MaxId = results[len(results)-1].Id - 1
+		//a.MaxId = results[len(results)-1].ID - 1
 		return a.fetchTweets()
 	}
 	return nil
@@ -96,15 +91,12 @@ func main() {
 		log.Fatal(err)
 	}
 
-	anaconda.SetConsumerKey(c.ConsumerKey)
-	anaconda.SetConsumerSecret(c.ConsumerSecret)
-	api := anaconda.NewTwitterApi(c.AccessToken, c.AccessSecret)
-
-	ok, err := api.VerifyCredentials()
-	if err != nil {
-		log.Fatal(err)
-	} else if !ok {
-		log.Fatal("Credentials could not be verified.")
+	api := &twitter.Client{
+		Authorizer: authorize{
+			Token: c.AccessToken,
+		},
+		Client: http.DefaultClient,
+		Host:   "https://api.twitter.com",
 	}
 
 	archive := NewArchive(api, sinceID)

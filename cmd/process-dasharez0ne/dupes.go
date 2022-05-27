@@ -19,7 +19,7 @@ func (a *Archive) findDupes() error {
 	fmt.Println("Processing duplicates...")
 
 	sort.Slice(a.Tweets, func(i, j int) bool {
-		return a.Tweets[i].Id < a.Tweets[j].Id
+		return a.Tweets[i].ID < a.Tweets[j].ID
 	})
 
 	entries := loadWikiEntries()
