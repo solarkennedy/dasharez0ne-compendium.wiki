@@ -73,7 +73,7 @@ func resultsExists() bool {
 	}
 }
 
-func (a *Archive) bulkCaptionMacros() error {
+func (a *archive) bulkCaptionMacros() error {
 	if !resultsExists() {
 		return nil
 	}

@@ -34,7 +34,7 @@ type questionFormAnswers struct {
 	}
 }
 
-func (a *Archive) uploadMtrukCaptionJobs() error {
+func (a *archive) uploadMtrukCaptionJobs() error {
 	os.Setenv("AWS_PROFILE", "mturk")
 	sess, _ := session.NewSession(&aws.Config{
 		Region:   aws.String("us-east-1"),
@@ -46,7 +46,7 @@ func (a *Archive) uploadMtrukCaptionJobs() error {
 	return nil
 }
 
-func (a *Archive) processMturkCaptionJobs() error {
+func (a *archive) processMturkCaptionJobs() error {
 	os.Setenv("AWS_PROFILE", "mturk")
 	sess, _ := session.NewSession(&aws.Config{
 		Region:   aws.String("us-east-1"),

@@ -11,14 +11,14 @@ import (
 	"github.com/g8rswimmer/go-twitter/v2"
 )
 
-func imageAlreadyMirrored(tweet *twitter.TweetObj) bool {
-	f := getImageFilename(tweet)
+func (a *archive) imageAlreadyMirrored(tweet *twitter.TweetObj) bool {
+	f := a.getImageFilename(tweet)
 	return fileExists(f)
 }
 
-func mirrorImage(tweet *twitter.TweetObj) {
-	url := getBigImageUrl(tweet)
-	f := getImageFilename(tweet)
+func (a *archive) mirrorImage(tweet *twitter.TweetObj) {
+	url := a.getBigImageUrl(tweet)
+	f := a.getImageFilename(tweet)
 	err := DownloadFile(f, url)
 	if err != nil {
 		fmt.Print("?")
@@ -26,8 +26,8 @@ func mirrorImage(tweet *twitter.TweetObj) {
 	fmt.Print("D")
 }
 
-func getImageFilename(tweet *twitter.TweetObj) string {
-	url := getBigImageUrl(tweet)
+func (a *archive) getImageFilename(tweet *twitter.TweetObj) string {
+	url := a.getBigImageUrl(tweet)
 	return imageUrlToFilename(url)
 }
 
@@ -37,27 +37,26 @@ func imageUrlToFilename(url string) string {
 	return "images/" + b + ".jpg"
 }
 
-func (a *Archive) mirrorImages() error {
+func (a *archive) mirrorImages() error {
 	fmt.Println("Mirroring images...")
-	for _, tweet := range a.Tweets {
+	for _, tweet := range a.tweets {
 		if isIgnored(tweet) {
 			fmt.Print(".")
 			continue
 		}
 
-		if imageAlreadyMirrored(tweet) {
+		if a.imageAlreadyMirrored(tweet) {
 			fmt.Print(".")
 			continue
 		}
 
-		mirrorImage(tweet)
+		a.mirrorImage(tweet)
 	}
 	fmt.Println("   Done.")
 	return nil
 }
 
 func DownloadFile(filepath string, url string) error {
-
 	// Get the data
 	resp, err := http.Get(url)
 	if err != nil {

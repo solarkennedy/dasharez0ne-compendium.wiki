@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/g8rswimmer/go-twitter/v2"
 	"gopkg.in/yaml.v2"
@@ -37,10 +38,12 @@ func getIgnoreFilename(tweet *twitter.TweetObj) string {
 }
 
 func tweetToWikiID(tweet *twitter.TweetObj) string {
-	createdAt := tweet.CreatedAt
-	// n := createdAt.Unix()
-	// return strconv.Itoa(int(n))
-	return createdAt
+	createdAt, err := time.Parse(time.RFC3339, tweet.CreatedAt)
+	if err != nil {
+		panic(err)
+	}
+	n := createdAt.Unix()
+	return strconv.Itoa(int(n))
 }
 
 func wikiEntryExistsAlready(tweet *twitter.TweetObj) bool {
@@ -53,15 +56,16 @@ func getMacroFilename(tweet *twitter.TweetObj) string {
 }
 
 func tweetHasImage(tweet *twitter.TweetObj) bool {
+	if tweet.Attachments == nil {
+		return false
+	}
 	return len(tweet.Attachments.MediaKeys) > 0
 }
 
 func touchIgnoreFile(tweet *twitter.TweetObj) {
 	f := getIgnoreFilename(tweet)
-	_, err := os.OpenFile(f, os.O_RDONLY|os.O_CREATE, 0666)
-	if err != nil {
-		panic(err)
-	}
+	t := tweetToURL(tweet)
+	writeContents(t, f)
 }
 
 func writeContents(t string, f string) {
@@ -100,15 +104,25 @@ func prependForYaml(t string) string {
 	return out
 }
 
-func getBigImageUrl(tweet *twitter.TweetObj) string {
-	url := tweet.Attachments.MediaKeys[0]
+func (a *archive) getBigImageUrl(tweet *twitter.TweetObj) string {
+	media_key := tweet.Attachments.MediaKeys[0]
+	url := a.lookupMedia(media_key)
 	return strings.Replace(url, ".jpg", "?format=jpg&name=large", -1)
 }
 
-func writePlaceHolderWikiEntry(tweet *twitter.TweetObj) {
-	bigImage := getBigImageUrl(tweet)
+func (a *archive) lookupMedia(mediaKey string) string {
+	for _, m := range a.media {
+		if m.Key == mediaKey {
+			return m.URL
+		}
+	}
+	panic("Couldn't find media key")
+}
+
+func (a *archive) writePlaceHolderWikiEntry(tweet *twitter.TweetObj) {
+	bigImage := a.getBigImageUrl(tweet)
 	originalText := prependForYaml(tweet.Text)
-	url := tweet.Attachments.MediaKeys[0]
+	url := tweetToURL(tweet)
 	date := tweet.CreatedAt
 	dateStr := date
 	tweet_id := tweet.ID
@@ -134,17 +148,17 @@ url: "%s"
 	writeContents(t, f)
 }
 
-func primeWikiEntry(tweet *twitter.TweetObj) {
+func (a *archive) primeWikiEntry(tweet *twitter.TweetObj) {
 	if !tweetHasImage(tweet) {
 		touchIgnoreFile(tweet)
 		return
 	}
-	writePlaceHolderWikiEntry(tweet)
+	a.writePlaceHolderWikiEntry(tweet)
 }
 
-func (a *Archive) primeWiki() error {
-	fmt.Printf("Processing %d raw tweets...\n", len(a.Tweets))
-	for _, tweet := range a.Tweets {
+func (a *archive) primeWiki() error {
+	fmt.Printf("Processing %d raw tweets...\n", len(a.tweets))
+	for _, tweet := range a.tweets {
 		if isIgnored(tweet) {
 			fmt.Print(".")
 			continue
@@ -155,7 +169,7 @@ func (a *Archive) primeWiki() error {
 			continue
 		}
 
-		primeWikiEntry(tweet)
+		a.primeWikiEntry(tweet)
 	}
 	fmt.Println("   Done.")
 	return nil
@@ -189,7 +203,7 @@ func entryToId(f string) int {
 	return id
 }
 
-func (a *Archive) publishData() error {
+func (a *archive) publishData() error {
 	entries := loadWikiEntries()
 	fmt.Printf("Writing all %d wiki entries to json...", len(entries))
 	writeDataJson(entries)

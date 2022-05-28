@@ -15,11 +15,11 @@ const (
 	dupeCommand = "/bin/findimagedupes -f .dupes.fingerprint --prune --threshold=90% --add -R images/"
 )
 
-func (a *Archive) findDupes() error {
+func (a *archive) findDupes() error {
 	fmt.Println("Processing duplicates...")
 
-	sort.Slice(a.Tweets, func(i, j int) bool {
-		return a.Tweets[i].ID < a.Tweets[j].ID
+	sort.Slice(a.tweets, func(i, j int) bool {
+		return a.tweets[i].ID < a.tweets[j].ID
 	})
 
 	entries := loadWikiEntries()

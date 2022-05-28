@@ -6,7 +6,7 @@ import (
 	"strconv"
 )
 
-func (a *Archive) postReplies() error {
+func (a *archive) postReplies() error {
 	entries := loadWikiEntries()
 	count := 0
 	for _, entry := range entries {
@@ -68,9 +68,9 @@ func interfaceArrayToStringSlice(input []interface{}) []string {
 	return r
 }
 
-func (a *Archive) postReply(e WikiEntry) {
+func (a *archive) postReply(e WikiEntry) {
 	status, values := generateReplyStatus(e)
-	fmt.Printf("Need to post a new tweet reply:\n%+v\n%+v\n", status, values)
+	fmt.Printf("Need to post a new tweet reply to:\n%+v\n%+v\n", status, values)
 	// t, err := a.api.PostTweet(status, values)
 	// if err != nil {
 	// 	print(err)
