@@ -96,3 +96,22 @@ func fileToId(f string, entries []WikiEntry) int {
 	//log.Panicf("We couldn't find a tweet referencing %s", t)
 	return 0
 }
+
+func isDupe(e WikiEntry) bool {
+	return e["dupe_of"] != nil
+}
+
+func getDupeCaption(e WikiEntry, entries []WikiEntry) string {
+	dupeID := e["dupe_of"].(int)
+	origEntry := findEntry(dupeID, entries)
+	return origEntry["caption"].(string)
+}
+
+func findEntry(id int, entries []WikiEntry) WikiEntry {
+	for _, e := range entries {
+		if e["id"] == id {
+			return e
+		}
+	}
+	panic("couldn't find entry")
+}

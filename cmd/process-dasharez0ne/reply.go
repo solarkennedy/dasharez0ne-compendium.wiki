@@ -1,9 +1,15 @@
 package main
 
 import (
+	"bufio"
+	"context"
 	"fmt"
-	"net/url"
+	"log"
+	"os"
 	"strconv"
+	"strings"
+
+	"github.com/g8rswimmer/go-twitter/v2"
 )
 
 func (a *archive) postReplies() error {
@@ -16,7 +22,7 @@ func (a *archive) postReplies() error {
 		if !needsPostReply(entry) {
 			continue
 		}
-		a.postReply(entry)
+		a.postReply(entry, entries)
 		count++
 	}
 	return nil
@@ -68,15 +74,25 @@ func interfaceArrayToStringSlice(input []interface{}) []string {
 	return r
 }
 
-func (a *archive) postReply(e WikiEntry) {
-	status, values := generateReplyStatus(e)
-	fmt.Printf("Need to post a new tweet reply to:\n%+v\n%+v\n", status, values)
-	// t, err := a.api.PostTweet(status, values)
-	// if err != nil {
-	// 	print(err)
-	// 	return
-	// }
-	// e["tweet_reply_id"] = t.Id
+func (a *archive) postReply(e WikiEntry, entries []WikiEntry) {
+	status := generateStatus(e, entries)
+	tweet_id := getWikiTweetID(e)
+	fmt.Printf("Need to post a new tweet reply to https://twitter.com/dasharez0ne/status/%s :\n%+v\n", tweet_id, status)
+	req := twitter.CreateTweetRequest{
+		Text: status,
+		Reply: &twitter.CreateTweetReply{
+			InReplyToTweetID: tweet_id,
+		},
+	}
+	fmt.Printf("%+v\n", req)
+
+	if askForConfirmation("Post it???") {
+		tweetResponse, err := a.api.CreateTweet(context.Background(), req)
+		if err != nil {
+			log.Panicf("create tweet error: %v", err)
+		}
+		e["tweet_reply_id"] = tweetResponse.Tweet.ID
+	}
 }
 
 func getWikiTweetID(e WikiEntry) string {
@@ -84,17 +100,32 @@ func getWikiTweetID(e WikiEntry) string {
 	return strconv.Itoa(i)
 }
 
-func generateReplyStatus(e WikiEntry) (string, url.Values) {
-	status := generateStatus(e)
-	values := url.Values{}
-	tweet_id := getWikiTweetID(e)
-	values["in_reply_to_status_id"] = []string{tweet_id}
-	return status, values
-}
-
-func generateStatus(e WikiEntry) string {
+func generateStatus(e WikiEntry, entries []WikiEntry) string {
 	id := e["id"].(int)
 	caption := e["caption"].(string)
-	return fmt.Sprintf(`compendium entry: https://dsz.xkyle.com/macro/%d
-caption: %s`, id, caption)
+	if isDupe(e) {
+		caption = getDupeCaption(e, entries)
+	}
+	return fmt.Sprintf(`caption: \n%s\ncompendium entry: https://dsz.xkyle.com/macro/%d`, caption, id)
+}
+
+func askForConfirmation(s string) bool {
+	reader := bufio.NewReader(os.Stdin)
+
+	for {
+		fmt.Printf("%s [y/n]: ", s)
+
+		response, err := reader.ReadString('\n')
+		if err != nil {
+			log.Fatal(err)
+		}
+
+		response = strings.ToLower(strings.TrimSpace(response))
+
+		if response == "y" || response == "yes" {
+			return true
+		} else if response == "n" || response == "no" {
+			return false
+		}
+	}
 }
