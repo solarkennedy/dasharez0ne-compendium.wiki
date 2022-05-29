@@ -45,11 +45,7 @@ func needsPostReply(e WikiEntry) bool {
 }
 
 func hasTweetReply(entry WikiEntry) bool {
-	r := entry["tweet_reply_id"]
-	if r == nil {
-		return false
-	}
-	return r.(bool)
+	return entry["tweet_reply_id"] != nil
 }
 
 func hasTweetID(entry WikiEntry) bool {
@@ -84,14 +80,14 @@ func (a *archive) postReply(e WikiEntry, entries []WikiEntry) {
 			InReplyToTweetID: tweet_id,
 		},
 	}
-	fmt.Printf("%+v\n", req)
-
 	if askForConfirmation("Post it???") {
 		tweetResponse, err := a.api.CreateTweet(context.Background(), req)
 		if err != nil {
 			log.Panicf("create tweet error: %v", err)
 		}
+		fmt.Printf("Posted: https://twitter.com/Dasharez0neC/status/%s\n", tweetResponse.Tweet.ID)
 		e["tweet_reply_id"] = tweetResponse.Tweet.ID
+		e.writeMD()
 	}
 }
 
@@ -106,7 +102,11 @@ func generateStatus(e WikiEntry, entries []WikiEntry) string {
 	if isDupe(e) {
 		caption = getDupeCaption(e, entries)
 	}
-	return fmt.Sprintf(`caption: \n%s\ncompendium entry: https://dsz.xkyle.com/macro/%d`, caption, id)
+	return fmt.Sprintf(`caption:
+%s
+compendium entry:
+https://dsz.xkyle.com/macro/%d
+`, caption, id)
 }
 
 func askForConfirmation(s string) bool {

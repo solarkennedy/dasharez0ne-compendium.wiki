@@ -2,14 +2,12 @@ package main
 
 import (
 	"context"
-	"encoding/base64"
 	"encoding/json"
 	"flag"
 	"fmt"
 	"log"
 	"net/http"
 	"os"
-	"strings"
 
 	"github.com/e-dard/gev"
 	"github.com/g8rswimmer/go-twitter/v2"
@@ -20,6 +18,9 @@ type twitterAuthConfig struct {
 	ConsumerSecret string `json:"consumer_secret" env:"TWITTER_CONSUMER_SECRET"`
 	AccessToken    string `json:"access_token" env:"TWITTER_ACCESS_TOKEN"`
 	AccessSecret   string `json:"access_token_secret" env:"TWITTER_ACCESS_TOKEN_SECRET"`
+	ClientID       string `json:"client_id"`
+	ClientSecret   string `json:"client_secret"`
+	BearerToken    string `json:"bearer_token" env:"TWITTER_ACCESS_TOKEN_SECRET"`
 }
 
 type archive struct {
@@ -50,36 +51,46 @@ func (a authorize) Add(req *http.Request) {
 	req.Header.Add("Authorization", fmt.Sprintf("Bearer %s", a.Token))
 }
 
-func getBearerToken(consumerKey, consumerSecret string) (string, error) {
-	req, err := http.NewRequest("POST", "https://api.twitter.com/oauth2/token",
-		strings.NewReader("grant_type=client_credentials"))
+func getBearerToken(c twitterAuthConfig) (string, error) {
+	return c.BearerToken, nil
+	// data := url.Values{}
+	// data.Set("grant_type", "refresh_token")
+	// data.Set("client_id", c.ClientID)
+	// data.Set("refresh_token", c.BearerToken)
 
-	if err != nil {
-		return "", fmt.Errorf("cannot create /token request: %+v", err)
-	}
+	// req, err := http.NewRequest("POST", "https://api.twitter.com/2/oauth2/token", strings.NewReader(data.Encode()))
 
-	b64Token := base64.StdEncoding.EncodeToString(
-		[]byte(fmt.Sprintf("%s:%s", consumerKey, consumerSecret)))
-	req.Header.Add("Authorization", "Basic "+b64Token)
-	req.Header.Add("Content-Type", "application/x-www-form-urlencoded;charset=UTF-8")
+	// if err != nil {
+	// 	return "", fmt.Errorf("cannot create /token request: %+v", err)
+	// }
 
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return "", fmt.Errorf("/token request failed: %+v", err)
-	}
-	defer resp.Body.Close()
+	// b64Token := base64.StdEncoding.EncodeToString(
+	// 	[]byte(fmt.Sprintf("%s:%s", c.ClientID, c.ClientSecret)))
+	// req.Header.Add("Authorization", "Basic "+b64Token)
+	// req.Header.Add("Content-Type", "application/x-www-form-urlencoded;charset=UTF-8")
 
-	var v struct {
-		AccessToken string `json:"access_token"`
-	}
+	// resp, err := http.DefaultClient.Do(req)
+	// if err != nil {
+	// 	return "", fmt.Errorf("/token request failed: %+v", err)
+	// }
+	// defer resp.Body.Close()
 
-	if err := json.NewDecoder(resp.Body).Decode(&v); err != nil {
-		return "", fmt.Errorf("error parsing json in /token response: %+v", err)
-	}
-	if v.AccessToken == "" {
-		return "", fmt.Errorf("/token response does not have access_token")
-	}
-	return v.AccessToken, nil
+	// var v struct {
+	// 	AccessToken string `json:"access_token"`
+	// }
+
+	// b, err := io.ReadAll(resp.Body)
+	// if err != nil {
+	// 	panic(err)
+	// }
+	// println(string(b))
+	// if err := json.Unmarshal(b, &v); err != nil {
+	// 	return "", fmt.Errorf("error parsing json in /token response: %+v", err)
+	// }
+	// if v.AccessToken == "" {
+	// 	return "", fmt.Errorf("/token response does not have access_token")
+	// }
+	// return v.AccessToken, nil
 }
 
 func (a *archive) fetchTweets() error {
@@ -129,9 +140,9 @@ func newTwitterAPI() *twitter.Client {
 		log.Fatal(err)
 	}
 
-	bearerToken, err := getBearerToken(c.ConsumerKey, c.ConsumerSecret)
+	bearerToken, err := getBearerToken(c)
 	if err != nil {
-		log.Fatal(err)
+		panic(err)
 	}
 
 	api := &twitter.Client{
