@@ -16,7 +16,7 @@ func (a *archive) postReplies() error {
 	entries := loadWikiEntries()
 	count := 0
 	for _, entry := range entries {
-		if count >= 1 {
+		if count >= 10 {
 			break
 		}
 		if !needsPostReply(entry) {
