@@ -86,7 +86,11 @@ func (a *archive) postReply(e WikiEntry, entries []WikiEntry) {
 			log.Panicf("create tweet error: %v", err)
 		}
 		fmt.Printf("Posted: https://twitter.com/Dasharez0neC/status/%s\n", tweetResponse.Tweet.ID)
-		e["tweet_reply_id"] = tweetResponse.Tweet.ID
+		n, err := strconv.ParseInt(tweetResponse.Tweet.ID, 10, 64)
+		if err != nil {
+			panic("not an int?")
+		}
+		e["tweet_reply_id"] = n
 		e.writeMD()
 	}
 }
@@ -104,7 +108,7 @@ func generateStatus(e WikiEntry, entries []WikiEntry) string {
 	}
 	return fmt.Sprintf(`caption:
 %s
-compendium entry:
+
 https://dsz.xkyle.com/macro/%d
 `, caption, id)
 }
