@@ -2,12 +2,17 @@ package main
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"flag"
 	"fmt"
+	"io"
+	"io/ioutil"
 	"log"
 	"net/http"
+	"net/url"
 	"os"
+	"strings"
 
 	"github.com/e-dard/gev"
 	"github.com/g8rswimmer/go-twitter/v2"
@@ -21,6 +26,7 @@ type twitterAuthConfig struct {
 	ClientID       string `json:"client_id"`
 	ClientSecret   string `json:"client_secret"`
 	BearerToken    string `json:"bearer_token" env:"TWITTER_ACCESS_TOKEN_SECRET"`
+	RefreshToken   string `json:"refresh_token"`
 }
 
 type archive struct {
@@ -52,45 +58,57 @@ func (a authorize) Add(req *http.Request) {
 }
 
 func getBearerToken(c twitterAuthConfig) (string, error) {
-	return c.BearerToken, nil
-	// data := url.Values{}
-	// data.Set("grant_type", "refresh_token")
-	// data.Set("client_id", c.ClientID)
-	// data.Set("refresh_token", c.BearerToken)
+	data := url.Values{}
+	data.Set("grant_type", "refresh_token")
+	data.Set("client_id", c.ClientID)
+	data.Set("refresh_token", c.RefreshToken)
 
-	// req, err := http.NewRequest("POST", "https://api.twitter.com/2/oauth2/token", strings.NewReader(data.Encode()))
+	req, err := http.NewRequest("POST", "https://api.twitter.com/2/oauth2/token", strings.NewReader(data.Encode()))
+	if err != nil {
+		return "", fmt.Errorf("cannot create /token request: %+v", err)
+	}
 
-	// if err != nil {
-	// 	return "", fmt.Errorf("cannot create /token request: %+v", err)
-	// }
+	b64Token := base64.StdEncoding.EncodeToString(
+		[]byte(fmt.Sprintf("%s:%s", c.ClientID, c.ClientSecret)))
+	req.Header.Add("Authorization", "Basic "+b64Token)
+	req.Header.Add("Content-Type", "application/x-www-form-urlencoded;charset=UTF-8")
 
-	// b64Token := base64.StdEncoding.EncodeToString(
-	// 	[]byte(fmt.Sprintf("%s:%s", c.ClientID, c.ClientSecret)))
-	// req.Header.Add("Authorization", "Basic "+b64Token)
-	// req.Header.Add("Content-Type", "application/x-www-form-urlencoded;charset=UTF-8")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return "", fmt.Errorf("/token request failed: %+v", err)
+	}
+	defer resp.Body.Close()
 
-	// resp, err := http.DefaultClient.Do(req)
-	// if err != nil {
-	// 	return "", fmt.Errorf("/token request failed: %+v", err)
-	// }
-	// defer resp.Body.Close()
+	var v struct {
+		AccessToken  string `json:"access_token"`
+		RefreshToken string `json:"refresh_token"`
+	}
 
-	// var v struct {
-	// 	AccessToken string `json:"access_token"`
-	// }
-
-	// b, err := io.ReadAll(resp.Body)
-	// if err != nil {
-	// 	panic(err)
-	// }
-	// println(string(b))
-	// if err := json.Unmarshal(b, &v); err != nil {
-	// 	return "", fmt.Errorf("error parsing json in /token response: %+v", err)
-	// }
-	// if v.AccessToken == "" {
-	// 	return "", fmt.Errorf("/token response does not have access_token")
-	// }
-	// return v.AccessToken, nil
+	b, err := io.ReadAll(resp.Body)
+	if err != nil {
+		panic(err)
+	}
+	println(string(b))
+	if err := json.Unmarshal(b, &v); err != nil {
+		return "", fmt.Errorf("error parsing json in /token response: %+v", err)
+	}
+	if v.AccessToken == "" {
+		return "", fmt.Errorf("/token response does not have access_token")
+	}
+	if v.RefreshToken == "" {
+		return "", fmt.Errorf("/token response does not have refresh_token")
+	}
+	c.RefreshToken = v.RefreshToken
+	c.BearerToken = v.AccessToken
+	file, err := json.MarshalIndent(c, "", " ")
+	if err != nil {
+		panic(err)
+	}
+	err = ioutil.WriteFile(".taconfig", file, 0644)
+	if err != nil {
+		panic(err)
+	}
+	return v.AccessToken, nil
 }
 
 func (a *archive) fetchTweets() error {
@@ -99,6 +117,10 @@ func (a *archive) fetchTweets() error {
 		return err
 	}
 	results := timeline.Raw.Tweets
+	if len(results) == 0 {
+		fmt.Printf("No new tweets?")
+		return nil
+	}
 	fmt.Printf("fetched %d tweets from twitter\n", len(results))
 	a.tweets = append(a.tweets, timeline.Raw.Tweets...)
 	a.media = append(a.media, timeline.Raw.Includes.Media...)

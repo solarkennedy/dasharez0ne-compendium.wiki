@@ -14,7 +14,7 @@ func needsCaptioning(entry WikiEntry) bool {
 	if caption == nil {
 		return true
 	}
-	return strings.Contains(caption.(string), "Please caption")
+	return strings.Contains(caption.(string), "Please caption") || caption.(string) == ""
 }
 
 func printCaptionCSV() {

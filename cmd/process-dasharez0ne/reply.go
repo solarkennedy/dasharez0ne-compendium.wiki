@@ -75,10 +75,8 @@ func (a *archive) postReply(e WikiEntry, entries []WikiEntry) {
 	tweet_id := getWikiTweetID(e)
 	fmt.Printf("Need to post a new tweet reply to https://twitter.com/dasharez0ne/status/%s :\n%+v\n", tweet_id, status)
 	req := twitter.CreateTweetRequest{
-		Text: status,
-		Reply: &twitter.CreateTweetReply{
-			InReplyToTweetID: tweet_id,
-		},
+		Text:         status,
+		QuoteTweetID: tweet_id,
 	}
 	if askForConfirmation("Post it???") {
 		tweetResponse, err := a.api.CreateTweet(context.Background(), req)
